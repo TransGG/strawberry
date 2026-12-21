@@ -10,7 +10,7 @@ import sendGreetMessage from '../controllers/greet.js';
  * @param {ThreadChannel} ticket A verification ticket
  */
 async function closeTicket(ticket) {
-    await archiveTicket(ticket, 'Archived by verifier');
+  await archiveTicket(ticket, 'Archived by verifier');
 }
 
 /**
@@ -19,13 +19,13 @@ async function closeTicket(ticket) {
  * @param {string} type The type of verification
  */
 async function verify(member, type) {
-    await assignRole(member, config.guilds[member.guild.id].roles.verified);
-    if (config.guilds[member.guild.id].roles.newbie) {
-        await assignRole(member, config.guilds[member.guild.id].roles.newbie);
-    }
-    if (type === 'noImages' && config.guilds[member.guild.id].roles.noImages) {
-        await assignRole(member, config.guilds[member.guild.id].roles.noImages);
-    }
+  await assignRole(member, config.guilds[member.guild.id].roles.verified);
+  if (config.guilds[member.guild.id].roles.newbie) {
+    await assignRole(member, config.guilds[member.guild.id].roles.newbie);
+  }
+  if (type === 'noImages' && config.guilds[member.guild.id].roles.noImages) {
+    await assignRole(member, config.guilds[member.guild.id].roles.noImages);
+  }
 }
 
 /**
@@ -38,48 +38,59 @@ async function verify(member, type) {
  * @param {string} type The type of verification
  */
 async function verifyUser(ticket, verifier, resolve, reject, type) {
-    // reject if conditions aren't met
-    if (!isVerifier(verifier)) {
-        await reject('You are not a verifier');
-        return;
-    }
+  // reject if conditions aren't met
+  if (!isVerifier(verifier)) {
+    await reject('You are not a verifier');
+    return;
+  }
 
-    const applicant = await fetchApplicant(ticket);
-    if (!applicant) {
-        await reject('User is not in the server');
-        return;
-    }
+  const applicant = await fetchApplicant(ticket);
+  if (!applicant) {
+    await reject('User is not in the server');
+    return;
+  }
 
-    if (applicant.roles.cache.has(config.guilds[verifier.guild.id].roles.verified)) {
-        await reject('User has already been verified');
-        return;
-    }
+  if (
+    applicant.roles.cache.has(config.guilds[verifier.guild.id].roles.verified)
+  ) {
+    await reject('User has already been verified');
+    return;
+  }
 
-    // verify user
-    await verify(applicant, type);
+  // verify user
+  await verify(applicant, type);
 
-    // send welcome message and create log for successful verification
-    const sendMessages = [
-        createVerifiedLog(
-            ticket.guild.channels.cache.get(config.guilds[verifier.guild.id].channels.verifyLogs),
-            verifier,
-            applicant,
+  // send welcome message and create log for successful verification
+  const sendMessages = [
+    createVerifiedLog(
+      ticket.guild.channels.cache.get(
+        config.guilds[verifier.guild.id].channels.verifyLogs,
+      ),
+      verifier,
+      applicant,
+      ticket,
+    ),
+  ];
+
+  if (config.guilds[verifier.guild.id].channels.welcome) {
+    sendMessages.push(
+      sendGreetMessage(
+        ticket.guild.channels.cache.get(
+          config.guilds[verifier.guild.id].channels.welcome,
         ),
-    ];
+        applicant,
+      ),
+    );
+  }
+  await Promise.all(sendMessages);
 
-    if (config.guilds[verifier.guild.id].channels.welcome) {
-        sendMessages.push(sendGreetMessage(
-            ticket.guild.channels.cache.get(config.guilds[verifier.guild.id].channels.welcome),
-            applicant,
-        ));
-    }
-    await Promise.all(sendMessages);
+  // success
+  await resolve(
+    `${userMention(verifier.id)} verified ${userMention(applicant.id)}`,
+  );
 
-    // success
-    await resolve(`${userMention(verifier.id)} verified ${userMention(applicant.id)}`);
-
-    // close ticket (has to happen after resolution)
-    await closeTicket(ticket);
+  // close ticket (has to happen after resolution)
+  await closeTicket(ticket);
 }
 
 export default verifyUser;
