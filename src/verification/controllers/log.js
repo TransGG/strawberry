@@ -5,6 +5,7 @@ import {
   channelLink,
   codeBlock,
   EmbedBuilder,
+  ThreadChannel,
   userMention,
 } from 'discord.js';
 import buildTimeInfoString from '../../formatters/stringBuilders.js';
@@ -210,9 +211,10 @@ function createVerifyTicketCreateLog(logChannel, ticket, applicant, client) {
  * @param {BaseChannel} logChannel The channel to send logs in
  * @param {GuildMember} verifier The id of the verifier
  * @param {GuildMember} applicantId The id of the member who was verified
+ * @param {ThreadChannel} ticket the thread channel the verification was in
  * @returns {Promise<Message>} The message that was sent
  */
-function createVerifiedLog(logChannel, verifier, applicant) {
+function createVerifiedLog(logChannel, verifier, applicant, ticket) {
   return logChannel.send({
     content: `${userMention(verifier.id)} verified ${userMention(applicant.id)}.`,
     allowedMentions: {
